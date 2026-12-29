@@ -1,7 +1,6 @@
 """HTTP API for the distributed queue. Swagger UI at /docs, OpenAPI at /openapi.json.
 
 Callers identify themselves with the X-Principal header set by the gateway; roles decide access.
-PRD: PRD-CH48-DISTRIBUTED-AGENT-QUEUES.
 """
 
 from __future__ import annotations
@@ -46,8 +45,7 @@ app = FastAPI(
     title="Distributed Agent Execution with Queues (ch48)",
     version="0.1.0",
     description="Durable task queue for claim summaries: idempotency keys, leased claims, retries with backoff, "
-                "a dead-letter queue and replay, and a concurrency limit for workers. Synthetic claims only. "
-                "PRD: PRD-CH48-DISTRIBUTED-AGENT-QUEUES.",
+                "a dead-letter queue and replay, and a concurrency limit for workers. Synthetic claims only.",
     lifespan=lifespan,
 )
 

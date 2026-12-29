@@ -1,4 +1,4 @@
-"""PRD-CH48 acceptance criteria that run offline, on the synthetic claims burst."""
+"""Acceptance criteria that run offline, on the synthetic claims burst."""
 
 import threading
 import time

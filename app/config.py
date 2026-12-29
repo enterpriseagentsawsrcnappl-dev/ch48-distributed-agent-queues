@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
     aws_region: str = "us-east-1"
     concurrency: int = 4                     # worker agents running at once (platform sets this)
-    max_retries: int = 5                     # PRD: retry failed tasks up to 5 times, then dead-letter
+    max_retries: int = 5                     # retry failed tasks up to 5 times, then dead-letter
     backoff_base_s: float = 2.0              # exponential backoff: base * 2^(retry-1), capped
     backoff_cap_s: float = 300.0
     lease_s: float = 60.0                    # a claimed task whose worker vanished is reclaimed after this

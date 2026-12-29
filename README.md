@@ -5,8 +5,6 @@ key, workers take one task at a time under a lease and a concurrency limit, fail
 exponential backoff up to 5 times, tasks that keep failing move to a dead-letter queue (DLQ), and a replay
 tool returns them to the queue. The worker agent summarises a claim and never decides it.
 
-PRD: [PRD-CH48-DISTRIBUTED-AGENT-QUEUES](../../PRDs/PRD-CH48-DISTRIBUTED-AGENT-QUEUES.md)
-
 ## Architecture
 
 - `app/tools.py`: `TaskQueue` (ready heap, lease table, idempotency index; every state change is persisted to
@@ -52,6 +50,59 @@ Swagger UI: `/docs`. OpenAPI: `/openapi.json`. Errors use `{"code", "message"}`.
 - `queue.enqueue(principal_id, idempotency_key, claim_id, notes)`: ops lead or claims handler.
 - `queue.status(principal_id)`: counts and pending work.
 - `dlq.replay(principal_id, task_id)`: ops lead only.
+
+## Architecture and flow diagrams
+
+Short forms are below. Full versions are in `docs/`.
+
+```mermaid
+flowchart LR
+    Client["HTTP client"] --> API["app/main.py routes"]
+    Host["MCP host"] --> MCP["app/mcp_server.py tools"]
+    API --> Queue["app/tools.py TaskQueue"]
+    MCP --> Queue
+    API --> Worker["app/agent.py WorkerAgent"]
+    Worker --> Queue
+    Queue --> Store["app/store.py Store"]
+```
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant API as app/main.py
+    participant Q as TaskQueue
+    C->>API: POST /v1/tasks (Idempotency-Key)
+    API->>Q: enqueue(principal, key, payload)
+    Q-->>API: task, created flag
+    API-->>C: 201 queued or 200 duplicate
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued
+    queued --> running: claim with lease
+    running --> done: complete
+    running --> queued: fail, backoff retry
+    running --> dead: retries used up
+    dead --> queued: DLQ replay
+    done --> [*]
+```
+
+```mermaid
+sequenceDiagram
+    participant Host as MCP host
+    participant Srv as app/mcp_server.py
+    participant T as app/tools.py
+    Host->>Srv: queue.enqueue or dlq.replay (principal_id)
+    Srv->>T: authorize(role)
+    T-->>Srv: allowed or AccessDenied
+    Srv-->>Host: result or tool error
+```
+
+- [Architecture](docs/architecture.md)
+- [Request flow](docs/request-flow.md)
+- [Agentic flow](docs/agentic-flow.md)
+- [MCP and agent invocations](docs/mcp-agent-invocations.md)
 
 ## Run with Docker Compose
 
