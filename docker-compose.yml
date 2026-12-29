@@ -1,0 +1,24 @@
+# Local stack: the API plus PostgreSQL 16 with pgvector (task store).
+# Run: docker compose up --build   then open http://localhost:19048/docs
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: queue
+      POSTGRES_PASSWORD: queue-local
+      POSTGRES_DB: queue
+    ports: ["25048:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U queue -d queue"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DIST_DATABASE_URL: postgresql://queue:queue-local@postgres:5432/queue
+      DIST_MODEL_PROVIDER: offline
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["19048:8000"]
